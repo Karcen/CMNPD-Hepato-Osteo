@@ -39,8 +39,8 @@ csv_path = "runs/detect/zebrafish_detector/results.csv"
 if os.path.exists(csv_path):
     df = pd.read_csv(csv_path)
     df.to_csv("training_results.csv", index=False, encoding="utf-8")
-    print("✅ 训练日志已保存 → training_results.csv")
+    print("训练日志已保存 → training_results.csv")
 else:
-    print("⚠️ 未找到训练日志")
+    print("未找到训练日志")
 
 print("最佳模型 → runs/detect/zebrafish_detector/weights/best.pt")
