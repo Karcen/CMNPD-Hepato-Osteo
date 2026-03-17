@@ -33,7 +33,7 @@ model.train(
     name="zebrafish_detector"
 )
 
-# ===================== ✅ 正确保存 CSV =====================
+# ===================== 保存 CSV =====================
 # 自动从训练结果目录读取 results.csv
 csv_path = "runs/detect/zebrafish_detector/results.csv"
 if os.path.exists(csv_path):
@@ -43,4 +43,4 @@ if os.path.exists(csv_path):
 else:
     print("⚠️ 未找到训练日志")
 
-print("🎯 最佳模型 → runs/detect/zebrafish_detector/weights/best.pt")
+print("最佳模型 → runs/detect/zebrafish_detector/weights/best.pt")
