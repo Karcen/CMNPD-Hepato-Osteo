@@ -6,11 +6,11 @@ from ultralytics import YOLO
 
 plt.rcParams['font.family'] = 'DejaVu Sans'
 
-# ===================== 【唯一正确路径】 =====================
-UPLOAD_FOLDER = "/Users/karcenzheng/Downloads/毕业论文/郑嘉诚毕业论文新2/干实验部分/InVitro_Assay_Analysis/microscope_observation"
-OUTPUT_FOLDER = "/Users/karcenzheng/Downloads/毕业论文/郑嘉诚毕业论文新2/干实验部分/InVitro_Assay_Analysis/"
-MODEL_PATH = "/Users/karcenzheng/Downloads/毕业论文/郑嘉诚毕业论文新2/干实验部分/InVitro_Assay_Analysis/runs/detect/zebrafish_detector2/weights/best.pt"
-REFERENCE_IMAGE = None  # 暂时关闭，避免报错
+# ===================== 【路径】 =====================
+UPLOAD_FOLDER = "./InVitro_Assay_Analysis/microscope_observation"
+OUTPUT_FOLDER = "./InVitro_Assay_Analysis/"
+MODEL_PATH = "./InVitro_Assay_Analysis/runs/detect/zebrafish_detector2/weights/best.pt"
+REFERENCE_IMAGE = None 
 
 # 要分析的图片
 IMAGE_LIST = [
@@ -68,14 +68,12 @@ def extract_features(img):
         if in_fish:
             filtered_boxes.append((x1, y1, x2, y2))
     liver_boxes = filtered_boxes
-    # 原来的代码：
     results = model.predict(img, conf=0.25)
     for box in results[0].boxes:
         x1, y1, x2, y2 = map(int, box.xyxy[0])
         liver_boxes.append((x1, y1, x2, y2))
 
-    # 改成：过滤置信度 + 过滤大小 + 非极大值抑制(NMS)
-    results = model.predict(img, conf=0.05, iou=0.20)  # 提高置信度阈值，减少重叠
+    results = model.predict(img, conf=0.05, iou=0.20)  
     liver_boxes = []
     for box in results[0].boxes:
         x1, y1, x2, y2 = map(int, box.xyxy[0])
@@ -153,7 +151,7 @@ for fname, title in IMAGE_LIST:
     results.append((title, feat, score, label, color))
 
 if len(results) == 0:
-    print("❌ 没有成功加载任何图片！")
+    print("没有成功加载任何图片！")
     exit()
 
 # ==============================================================================
@@ -199,4 +197,4 @@ ax.set_title("Zebrafish Liver Injury Score", fontweight='bold')
 plt.tight_layout()
 fig2.savefig(os.path.join(OUTPUT_FOLDER, "zebrafish_score.pdf"), dpi=600)
 
-print(f"✅ 分析完成！图片已保存到:\n{OUTPUT_FOLDER}")
+print(f"分析完成！图片已保存到:\n{OUTPUT_FOLDER}")
