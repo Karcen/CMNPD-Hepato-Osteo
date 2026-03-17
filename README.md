@@ -1,139 +1,442 @@
-# 干实验部分 (Dry Experiment Section)
+# 🐟 Hepatotoxicity Prediction of Marine Natural Products with Zebrafish Validation
 
-## 项目概述 (Project Overview)
+> Graduation Thesis — A full computational pipeline for **predicting hepatotoxicity of marine natural compounds** using machine learning, with *in vitro* validation via zebrafish liver imaging.
 
-本目录包含毕业论文中干实验部分的所有代码、数据和结果。主要包含两个核心分析模块：SHAP可解释性分析和分子性质预测的消融实验。
+---
 
-This directory contains all the code, data, and results for the dry experiment section of the graduation thesis. It mainly includes two core analysis modules: SHAP explainability analysis and ablation experiments for molecular property prediction.
+## 📖 Overview
 
-## 目录结构 (Directory Structure)
+This project bridges **dry-lab machine learning** with **wet-lab zebrafish imaging** to study hepatotoxicity of natural compounds from the Chinese Marine Natural Products Database (CMNPD).
 
-### 1. SHAP_explainability_analysis/
+**Dry Lab:**
+- Multi-branch fusion model (MolTriNet: BiLSTM + CNN-CAM + Transformer)
+- Simple MLP baseline on MACCS + physicochemical features (176-dim)
+- Full SHAP interpretability analysis
+- ~25-experiment ablation study (features, architecture, TVI training strategy)
+- Statistical investigation of why simple models outperform fusion models
 
-该目录包含基于SHAP（SHapley Additive exPlanations）的机器学习模型可解释性分析。
+**Wet Lab (In Silico Validation):**
+- Computer-vision-based zebrafish liver injury scoring
+- YOLOv8 liver region detection from microscopy images
+- Statistical validation of model predictions against morphology endpoints
 
-This directory contains explainability analysis of machine learning models based on SHAP (SHapley Additive exPlanations).
+---
 
-- **output_shap_mlp/**: 分析结果输出目录
-  - **data/**: 数据文件
-    - **shap_values/**: SHAP值计算结果
-    - **tables/**: 特征重要性表格和分析报告
-  - **figures/**: 可视化结果
-    - **figures_all/**: 所有图表
-    - **part1_global/**: 全局特征分析
-    - **part2_interaction/**: 特征交互分析
-    - **part3_local/**: 局部解释分析
-    - **part4_errors/**: 错误分析
-    - **part5_maccs/**: MACCS指纹分析
-    - **part6_physico/**: 物理化学性质分析
-    - **part8_comparative/**: 比较分析
-    - **part9_publication/**: 发表用图表
-- **CMNPD_1.0_calc_prop.csv**: 计算的分子性质数据
-- **shap_interpretability_analysis.py**: SHAP可解释性分析脚本
+## 🗂️ Repository Structure
 
-### 2. ablation_experiments_for_mol_prediction/
+```
+.
+├── codes/                                          # All Python scripts
+│   ├── model_prediction.py                         # Hepatotoxicity inference for new compounds
+│   ├── cmnpd_dataset_analysis_and_model_comparison.py  # MolTriNet training & full benchmark
+│   ├── ablation_experiments_for_mol_prediction.py  # ~25-experiment ablation study
+│   ├── shap_interpretability_analysis.py           # SHAP explainability (9 analysis modules)
+│   ├── why_simple_models_win.py                    # Dataset analysis & model complexity study
+│   ├── analysis_zebrafish.py                       # CV-based zebrafish liver scoring
+│   ├── analysis_hepatotoxicity.py                  # Zebrafish morphology statistics & LC50
+│   ├── YOLO_annotation.py                          # GUI tool for YOLO bounding box labeling
+│   └── YOLO_Train.py                               # YOLOv8s fine-tuning on zebrafish images
+│
+├── models/
+│   └── All_MLP_model.pth                           # Final trained MLP (176-dim input)
+│
+└── ablation/
+    └── *.pth                                       # Checkpoints for each ablation configuration
+```
 
-该目录包含分子性质预测模型的消融实验，用于评估不同特征组合和模型结构的性能。
+---
 
-This directory contains ablation experiments for molecular property prediction models, used to evaluate the performance of different feature combinations and model structures.
+## ⚙️ Installation
 
-- **data/**: 数据和模型文件
-  - **models/**: 训练的模型文件
-- **CMNPD_1.0_calc_prop.csv**: 计算的分子性质数据
-- **Experiment_Design.html**: 实验设计文档
-- **ablation_experiments_for_mol_prediction.py**: 消融实验脚本
+Python ≥ 3.9 is recommended.
 
-## 核心文件说明 (Core File Description)
+```bash
+pip install torch torchvision numpy pandas scikit-learn rdkit-pypi \
+            shap matplotlib seaborn scipy statsmodels scikit-posthocs \
+            ultralytics openpyxl opencv-python
+```
 
-### 数据文件 (Data Files)
+---
 
-- **CMNPD_1.0_calc_prop.csv**: 包含计算的分子物理化学性质的数据文件，是分析的基础数据。
-  - **CMNPD_1.0_calc_prop.csv**: Data file containing calculated molecular physicochemical properties, which is the basic data for analysis.
+## 🔬 Module Details
 
-### 分析脚本 (Analysis Scripts)
+### 1. Hepatotoxicity Prediction — `model_prediction.py`
 
-- **shap_interpretability_analysis.py**: 用于执行SHAP可解释性分析的Python脚本，生成特征重要性和可视化结果。
-  - **shap_interpretability_analysis.py**: Python script for performing SHAP explainability analysis, generating feature importance and visualization results.
+Predicts hepatotoxicity for new compounds from SMILES strings using the trained MLP.
 
-- **ablation_experiments_for_mol_prediction.py**: 用于执行分子性质预测消融实验的Python脚本，评估不同模型配置的性能。
-  - **ablation_experiments_for_mol_prediction.py**: Python script for performing ablation experiments on molecular property prediction, evaluating the performance of different model configurations.
+**Feature pipeline (176-dim):**
+- MACCS fingerprints: 167-bit structural keys via RDKit
+- Physicochemical properties (9): MW, ALogP, Rotatable Bonds, HBA, HBD, TPSA, Aromatic Rings, Heavy Atoms, QED — scaled with `RobustScaler`
 
-### 实验设计 (Experiment Design)
+**Model:** `SimpleMLPModel` — Linear → BatchNorm → ReLU → Dropout (×3 layers: 256→128→64→2)
 
-- **Experiment_Design.html**: 实验设计文档，描述了实验的目的、方法和预期结果。
-  - **Experiment_Design.html**: Experiment design document describing the purpose, methods, and expected results of the experiments.
+**Input format** (`input.json`):
+```json
+[
+  {"name": "Compound A", "SMILES": "CC(=O)Oc1ccccc1C(=O)O"},
+  {"name": "Compound B", "SMILES": "c1ccc2ccccc2c1"}
+]
+```
 
-## 运行环境 (Running Environment)
+**Usage:**
+```bash
+# Place All_MLP_model.pth and input.json in the same directory
+python codes/model_prediction.py
+```
 
-本项目使用Python进行分析，主要依赖以下库：
+**Output:**
+```
+=== Liver Toxicity Prediction Results ===
 
-The project uses Python for analysis, with the following main dependencies:
+Compound A
+   Predicted Liver Toxicity: true (High Liver Toxicity)
+   Positive Probability: 0.8732
+```
 
-- Python 3.x
-- NumPy
-- Pandas
-- Scikit-learn
-- PyTorch
-- SHAP
-- Matplotlib
-- Seaborn
+---
 
-## 如何运行 (How to Run)
+### 2. MolTriNet Training & Model Comparison — `cmnpd_dataset_analysis_and_model_comparison.py`
 
-### SHAP可解释性分析 (SHAP Explainability Analysis)
+Trains the full **MolTriNet** multi-branch fusion architecture and benchmarks it against baseline models.
 
-1. 进入 `SHAP_explainability_analysis` 目录
-2. 运行 `python shap_interpretability_analysis.py`
-3. 结果将保存在 `output_shap_mlp` 目录中
+**MolTriNet architecture (3 parallel branches):**
 
-1. Enter the `SHAP_explainability_analysis` directory
-2. Run `python shap_interpretability_analysis.py`
-3. Results will be saved in the `output_shap_mlp` directory
+| Branch | Input | Encoder | Output Dim |
+|--------|-------|---------|-----------|
+| Branch 1 | SMILES tokens (max 200) | Embedding → BiLSTM | 256 |
+| Branch 2 | MACCS fingerprints (167-bit) | 1D-CNN with CAM attention (kernels: 7, 5) | 256 |
+| Branch 3 | Physicochemical props (9-dim) | Linear → Transformer (1 head, dim=32) | 64 |
 
-### 消融实验 (Ablation Experiments)
+Branches are concatenated and passed through a fusion MLP (hidden=256) for binary classification.
 
-1. 进入 `ablation_experiments_for_mol_prediction` 目录
-2. 运行 `python ablation_experiments_for_mol_prediction.py`
-3. 结果将保存在 `data/models` 目录中
+**Training features:**
+- TVI (Training-Validation Interchange): periodically swaps high-error samples between train/val sets to improve generalization
+- Label smoothing (ε=0.1), gradient clipping, `ReduceLROnPlateau`
+- Early stopping (patience=15), seed=42
 
-1. Enter the `ablation_experiments_for_mol_prediction` directory
-2. Run `python ablation_experiments_for_mol_prediction.py`
-3. Results will be saved in the `data/models` directory
+**Metrics reported:** Accuracy, Precision, Recall, F1, MCC, AUROC, confusion matrix, ROC curve, PR curve
 
-## 结果说明 (Results Description)
+**Usage:**
+```bash
+python codes/cmnpd_dataset_analysis_and_model_comparison.py
+```
 
-### SHAP可解释性分析结果 (SHAP Explainability Analysis Results)
+---
 
-- **特征重要性**: 识别对模型预测最有影响的分子特征
-- **特征交互**: 分析特征之间的相互作用
-- **局部解释**: 对单个分子预测的详细解释
-- **错误分析**: 分析模型预测错误的原因
-- **MACCS指纹分析**: 分析MACCS分子指纹的重要性
-- **物理化学性质分析**: 分析分子物理化学性质对预测的影响
+### 3. Ablation Study — `ablation_experiments_for_mol_prediction.py`
 
-- **Feature Importance**: Identifies molecular features that most influence model predictions
-- **Feature Interactions**: Analyzes interactions between features
-- **Local Explanations**: Detailed explanations for individual molecule predictions
-- **Error Analysis**: Analyzes reasons for model prediction errors
-- **MACCS Fingerprint Analysis**: Analyzes the importance of MACCS molecular fingerprints
-- **Physicochemical Property Analysis**: Analyzes the impact of molecular physicochemical properties on predictions
+Runs ~25 controlled experiments across four ablation dimensions.
 
-### 消融实验结果 (Ablation Experiment Results)
+#### Feature Ablation
 
-- **不同特征组合的性能**: 评估MACCS指纹、物理化学性质等不同特征组合的性能
-- **不同模型结构的性能**: 评估不同网络结构（如不同头数、不同 kernel 大小）的性能
-- **模型训练历史**: 记录模型训练过程中的性能变化
+| Config | Feature Input |
+|--------|--------------|
+| `Only-SMILES` | SMILES tokens only |
+| `Only-MACCS` | MACCS fingerprints only (167-dim) |
+| `Only-Physico` | Physicochemical properties only (9-dim) |
+| `MACCS+Physico` | MACCS + Physico (176-dim) ← best single combo |
+| `All-MLP` | All three features → simple MLP |
+| `MolTriNet` | All three features → full fusion model |
+| `MolTriNet-TVI` | MolTriNet + TVI training strategy |
 
-- **Performance of Different Feature Combinations**: Evaluates the performance of different feature combinations such as MACCS fingerprints and physicochemical properties
-- **Performance of Different Model Structures**: Evaluates the performance of different network structures (e.g., different number of heads, different kernel sizes)
-- **Model Training History**: Records performance changes during model training
+#### Architecture Ablation
 
-## 注意事项 (Notes)
+| Dimension | Values Tested |
+|-----------|--------------|
+| SMILES encoder | BiLSTM / GRU / RNN |
+| CNN kernel sizes | (7,5) / (5,3) / (3,1) |
+| Transformer heads | 1 / 2 / 4 / 8 |
 
-- 运行分析前请确保安装了所有必要的依赖库
-- 数据文件 `CMNPD_1.0_calc_prop.csv` 在多个目录中重复存在，是一个文件
-- 部分分析可能需要较长时间运行，具体取决于计算机性能
+#### TVI Hyperparameter Ablation
 
-- Please ensure all necessary dependencies are installed before running the analysis
-- The data file `CMNPD_1.0_calc_prop.csv` is same in all folders
-- Some analyses may take a long time to run, depending on computer performance
+| Parameter | Values Tested |
+|-----------|--------------|
+| Start epoch | 5 / 10 / 20 / 30 |
+| Iterations per cycle | 1 / 2 / 3 / 5 |
+| Exchange ratio | 0.25 / 0.50 / 0.75 |
+
+**Outputs saved:**
+```
+ablation/
+├── *.pth                          # Model weights per experiment
+├── *_history.pkl                  # Training loss/metric curves
+├── *_metrics.pkl                  # Final test metrics
+└── data/results/complete_results.csv
+
+ablation_experiments_for_mol_prediction/figures/
+├── main/          → overall comparison bar charts, all ROC curves
+├── ablation_features/   → feature combination heatmap
+├── ablation_architecture/  → architecture sensitivity charts
+└── ablation_tvi/         → TVI parameter sweep charts
+```
+
+**Usage:**
+```bash
+python codes/ablation_experiments_for_mol_prediction.py
+```
+
+---
+
+### 4. SHAP Interpretability Analysis — `shap_interpretability_analysis.py`
+
+Trains the MLP (176-dim: MACCS + Physico) and runs comprehensive SHAP analysis across 9 modules.
+
+**Analysis modules:**
+
+| Part | Analysis |
+|------|----------|
+| Part 1 — Global | Feature importance ranking, summary beeswarm plot |
+| Part 2 — Interaction | SHAP interaction values, top feature pairs heatmap |
+| Part 3 — Local | Waterfall & force plots for individual molecules |
+| Part 4 — Error Analysis | SHAP profiles of FP vs. FN misclassifications |
+| Part 5 — MACCS Fingerprints | Bit-level importance, chemical substructure mapping |
+| Part 6 — Physicochemical | Feature dependence & partial dependence plots |
+| Part 7 — Clustering | K-means + hierarchical clustering in SHAP space |
+| Part 8 — Comparative | Toxic vs. non-toxic SHAP distribution comparison |
+| Part 9 — Publication | High-resolution, publication-ready figures |
+
+**Additional analyses:**
+- PCA and t-SNE dimensionality reduction on SHAP values
+- Bootstrap confidence intervals (50 iterations) on feature importance
+- Point-biserial correlation: physicochemical features vs. hepatotoxicity label
+
+**Settings** (configurable in `Config`):
+
+| Parameter | Default |
+|-----------|---------|
+| Background samples | 100 |
+| Explained samples | 300 |
+| Interaction samples | 100 |
+| Bootstrap iterations | 50 |
+
+**Usage:**
+```bash
+python codes/shap_interpretability_analysis.py
+```
+
+**Outputs:** `output_shap_mlp/figures/part1_global/` through `part9_publication/`
+
+---
+
+### 5. Why Simple Models Win — `why_simple_models_win.py`
+
+A statistical investigation into why the simple MLP (All-MLP) outperforms the MolTriNet fusion model on this dataset.
+
+**Analyses:**
+
+1. **Dataset characterization** — class balance, SMILES length distribution, physicochemical feature statistics
+2. **Feature-label correlations** — point-biserial correlation of each physicochemical property vs. hepatotoxicity label
+3. **Model complexity vs. performance** — compares Logistic Regression, Random Forest, and sklearn MLP across feature subsets
+4. **Learning curve analysis** — performance as a function of training set size
+5. **Variance analysis** — model stability across multiple random seeds
+6. **Statistical significance testing** — pairwise comparisons of model performance distributions
+
+**Usage:**
+```bash
+python codes/why_simple_models_win.py
+```
+
+---
+
+### 6. Zebrafish Image Analysis (CV) — `analysis_zebrafish.py`
+
+Analyzes zebrafish liver microscopy images using classical computer vision to assign a 0–3 liver injury score.
+
+**Pipeline per image:**
+1. Resize to max 800px, convert to HSV
+2. Detect orange/astaxanthin-stained background (H: 5–28°, S > 80, V > 120)
+3. Otsu thresholding + morphological closing → foreground mask
+4. Extract valid body contours (area > 300 px²), compute max solidity
+5. Estimate liver ROI from anterior 20–50% of bounding box of top contours
+6. Compute liver pallor (S < 45, V > 170) from ROI
+
+**Scoring logic:**
+
+| Score | Label | Primary Criterion |
+|-------|-------|-------------------|
+| 3 | Astaxanthin Overdose | Orange ratio > 0.40 |
+| 2 | Liver Damage | pale_ratio > 0.025 OR max_solidity > 0.65 + fg_ratio > 0.28 |
+| 1 | Mild Damage | pale_ratio 0.010–0.025 or moderate feature scores |
+| 0 | Healthy | All features within normal range |
+
+**Outputs:**
+- `zebrafish_clean_analysis.png` — annotated image panels (original / foreground mask / pale map)
+- `zebrafish_score_summary.png` — bar chart of injury scores per sample
+
+**Configuration** (edit at top of script):
+```python
+UPLOAD_FOLDER = "InVitro_Assay_Analysis/microscope_observation"
+OUTPUT_FOLDER = "InVitro_Assay_Analysis/"
+REFERENCE_IMAGE = "InVitro_Assay_Analysis/Danio rerio.png"
+```
+
+**Usage:**
+```bash
+python codes/analysis_zebrafish.py
+```
+
+---
+
+### 7. Hepatotoxicity Statistical Analysis — `analysis_hepatotoxicity.py`
+
+Statistical analysis of zebrafish liver morphology scores from wet-lab exposure experiments (Ethanol vs. Astaxanthin vs. controls).
+
+**Analysis pipeline:**
+
+**Step 1 — LC50 estimation**
+- Probit regression fit to dose–mortality data via `scipy.optimize.curve_fit`
+- Bootstrap 95% CI (2000 iterations, `numpy.random.default_rng(42)`)
+- Outputs `figures/dose_response_curves.pdf`
+
+**Step 2 — Morphology score analysis**
+- Kruskal–Wallis H-test across all groups
+- Dunn post-hoc test with Bonferroni correction (`scikit-posthocs`)
+- Fallback to t-test / Mann–Whitney per pair based on Shapiro–Wilk normality check
+- Outputs `figures/morphology_score_boxplot.pdf`
+
+**Step 3 — Model validation**
+- Classifies each group as Positive (median score ≥ 2) or Negative
+- Compares against model predictions (Ethanol → Toxic, Astaxanthin → Non-toxic)
+- Prints validation accuracy
+
+**Input file required** (place in working directory):
+
+`morphology_data.csv` — expected columns:
+
+| Column | Description |
+|--------|-------------|
+| `compound` | Compound name (e.g., `Ethanol`, `Astaxanthin`) |
+| `concentration_value` | Numeric concentration |
+| `concentration_label` | String label for the concentration |
+| `survival_rate` | Survival rate (%) |
+| `liver_morphology_score` | Integer score (0–3) |
+
+**Usage:**
+```bash
+python codes/analysis_hepatotoxicity.py
+```
+
+**Outputs:**
+```
+figures/
+├── dose_response_curves.pdf
+└── morphology_score_boxplot.pdf
+morphology_summary.xlsx
+```
+
+---
+
+### 8. YOLO Annotation Tool — `YOLO_annotation.py`
+
+Interactive GUI for drawing bounding boxes on zebrafish microscopy images to produce YOLO-format training labels.
+
+**Controls:**
+
+| Key / Action | Function |
+|---|---|
+| Left click + drag | Draw bounding box |
+| `Space` | Confirm & advance to next image |
+| `R` | Reset all boxes on current image |
+| `Q` | Quit |
+
+Labels are saved as `labels/train/<image_name>.txt` in normalized YOLO format:
+```
+0 <cx> <cy> <width> <height>
+```
+
+**Configuration:**
+```python
+IMAGE_FOLDER = "path/to/your/images"
+SAVE_LABEL_FOLDER = "labels/train"
+```
+
+**Usage:**
+```bash
+python codes/YOLO_annotation.py
+```
+
+---
+
+### 9. YOLO Training — `YOLO_Train.py`
+
+Fine-tunes **YOLOv8s** on the annotated zebrafish liver dataset.
+
+**Training configuration:**
+
+| Parameter | Value |
+|-----------|-------|
+| Base model | `yolov8s.pt` |
+| Epochs | 50 |
+| Batch size | 4 |
+| Image size | 640 × 640 |
+| Early stopping patience | 7 |
+| Validation set | Same as train (small dataset) |
+
+**Usage:**
+```bash
+python codes/YOLO_Train.py
+```
+
+**Outputs:**
+```
+runs/detect/zebrafish_detector/
+└── weights/
+    ├── best.pt      ← use this in analysis_zebrafish.py
+    └── last.pt
+training_results.csv  ← epoch-level loss and mAP metrics
+```
+
+> After training, copy `best.pt` to `models/` and update `MODEL_PATH` in `analysis_zebrafish.py` (YOLO version).
+
+---
+
+## 📊 Data
+
+| File | Description |
+|------|-------------|
+| `CMNPD_1.0_calc_prop.csv` | CMNPD v1.0 marine natural products with pre-computed molecular descriptors and `HEPATOTOXICITY_MODEL` labels (binary) |
+| `input.json` | Example input for `model_prediction.py` |
+| `morphology_data.csv` | Zebrafish wet-lab morphology scores *(not included, provide your own)* |
+| Microscopy images | Zebrafish liver images for `analysis_zebrafish.py` *(not included)* |
+
+**Required columns in `CMNPD_1.0_calc_prop.csv`:**
+`SMILES`, `HEPATOTOXICITY_MODEL`, `MOLECULAR_WEIGHT`, `ALOGP`, `ROTATABLE_BONDS`, `HBA`, `HBD`, `POLAR_SURFACE_AREA`, `AROMATIC_RINGS`, `HEAVY_ATOMS`, `QED_WEIGHTED`
+
+---
+
+## 🔄 Recommended Workflow
+
+```
+1. Data prep
+   └── CMNPD_1.0_calc_prop.csv  →  why_simple_models_win.py  (dataset EDA)
+
+2. Model development
+   └── cmnpd_dataset_analysis_and_model_comparison.py  (train MolTriNet & baselines)
+   └── ablation_experiments_for_mol_prediction.py       (ablation study)
+   └── shap_interpretability_analysis.py                (SHAP on best model)
+
+3. Inference on new compounds
+   └── input.json  →  model_prediction.py
+
+4. Zebrafish imaging (wet lab)
+   └── YOLO_annotation.py  →  YOLO_Train.py  →  analysis_zebrafish.py (YOLO version)
+   └── analysis_zebrafish.py                  (CV version, no YOLO needed)
+
+5. Statistical validation
+   └── morphology_data.csv  →  analysis_hepatotoxicity.py
+```
+
+---
+
+## 📄 License
+
+This project is released for academic use only as part of a graduation thesis.
+
+---
+
+## 🙏 Acknowledgements
+
+- [CMNPD](https://cmnpd.org/) — Chinese Marine Natural Products Database v1.0
+- [Ultralytics YOLOv8](https://github.com/ultralytics/ultralytics) — object detection framework
+- [SHAP](https://github.com/shap/shap) — SHapley Additive exPlanations
+- [RDKit](https://www.rdkit.org/) — cheminformatics library
