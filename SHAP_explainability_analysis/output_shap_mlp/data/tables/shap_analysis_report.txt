@@ -1,0 +1,72 @@
+======================================================================
+DEEP SHAP ANALYSIS REPORT - All-MLP Model
+======================================================================
+
+Generated: 2026-01-03 10:53:51
+Model: All-MLP (256-128-64)
+Task: Hepatotoxicity Prediction
+
+----------------------------------------------------------------------
+1. OVERVIEW
+----------------------------------------------------------------------
+  Total samples analyzed: 300
+  Toxic samples: 91
+  Non-toxic samples: 209
+  Model accuracy: 0.9200
+
+----------------------------------------------------------------------
+2. FEATURE IMPORTANCE
+----------------------------------------------------------------------
+
+  Feature Branch Contribution:
+    MACCS (167 features): 60.5%
+    Physicochemical (9 features): 39.5%
+
+  Top 10 Most Important Features:
+    1. Phys_MW: 0.0368
+    2. Phys_RotB: 0.0357
+    3. Phys_HeavyAt: 0.0306
+    4. Phys_PSA: 0.0245
+    5. MACCS_123:QQ: 0.0233
+    6. MACCS_99:ACH2N: 0.0213
+    7. MACCS_144:6M Ring>1: 0.0142
+    8. Phys_QED: 0.0117
+    9. MACCS_125:A!O!A: 0.0116
+    10. MACCS_34:Group IA (Alkal: 0.0100
+
+----------------------------------------------------------------------
+3. MACCS SUBSTRUCTURE ANALYSIS
+----------------------------------------------------------------------
+
+  Top 5 TOXIC Substructures (increase hepatotoxicity risk):
+    Key 113 (CH3CH2A): SHAP = 0.0049
+    Key 103 (QHACH2A): SHAP = 0.0045
+    Key 154 (A!CH2!A): SHAP = 0.0036
+    Key 65 (CC(C)(C)A): SHAP = 0.0033
+    Key 46 (SAN): SHAP = 0.0022
+
+  Top 5 PROTECTIVE Substructures (decrease hepatotoxicity risk):
+    Key 34 (Group IA (Alkali)): SHAP = -0.0090
+    Key 123 (QQ): SHAP = -0.0043
+    Key 99 (ACH2N): SHAP = -0.0041
+    Key 128 (ACH2AACH2A): SHAP = -0.0031
+    Key 109 (NCO): SHAP = -0.0025
+
+----------------------------------------------------------------------
+4. PHYSICOCHEMICAL PROPERTY ANALYSIS
+----------------------------------------------------------------------
+
+  Properties ranked by importance:
+    1. Molecular Weight: |SHAP| = 0.0368 (↓ Non-toxic)
+    2. Rotatable Bonds: |SHAP| = 0.0357 (↓ Non-toxic)
+    3. Heavy Atoms: |SHAP| = 0.0306 (↓ Non-toxic)
+    4. Polar Surface Area: |SHAP| = 0.0245 (↓ Non-toxic)
+    5. QED Score: |SHAP| = 0.0117 (↑ Toxic)
+    6. H-Bond Donors: |SHAP| = 0.0062 (↓ Non-toxic)
+    7. Aromatic Rings: |SHAP| = 0.0050 (↓ Non-toxic)
+    8. ALogP: |SHAP| = 0.0026 (↓ Non-toxic)
+    9. H-Bond Acceptors: |SHAP| = 0.0017 (↓ Non-toxic)
+
+======================================================================
+END OF REPORT
+======================================================================

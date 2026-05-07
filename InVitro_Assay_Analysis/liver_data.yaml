@@ -1,0 +1,6 @@
+
+path: .
+train: labels/train
+val: labels/train
+nc: 1
+names: [liver]

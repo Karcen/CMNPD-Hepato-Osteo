@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MolTriNet - Molecular Property Prediction Experiment</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8f8f8;
+            --bg-card: #ffffff;
+            --bg-code: #f3f3f3;
+            --text-primary: #1a1a1a;
+            --text-secondary: #444444;
+            --text-muted: #777777;
+            --border-color: #e0e0e0;
+            --border-light: #eeeeee;
+            --accent: #333333;
+            --shadow: rgba(0,0,0,0.06);
+            --shadow-hover: rgba(0,0,0,0.1);
+        }
+        
+        [data-theme="dark"] {
+            --bg-primary: #0d0d0d;
+            --bg-secondary: #1a1a1a;
+            --bg-card: #1e1e1e;
+            --bg-code: #0a0a0a;
+            --text-primary: #e0e0e0;
+            --text-secondary: #aaaaaa;
+            --text-muted: #666666;
+            --border-color: #333333;
+            --border-light: #2a2a2a;
+            --accent: #ffffff;
+            --shadow: rgba(0,0,0,0.4);
+            --shadow-hover: rgba(0,0,0,0.5);
+        }
+        
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 40px 20px;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        /* Theme Toggle */
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 50px;
+            padding: 10px 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.95em;
+            color: var(--text-primary);
+            box-shadow: 0 2px 15px var(--shadow);
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .theme-toggle:hover {
+            box-shadow: 0 4px 20px var(--shadow-hover);
+            transform: translateY(-2px);
+        }
+        
+        .theme-toggle .icon {
+            font-size: 1.3em;
+        }
+        
+        h1 {
+            text-align: center;
+            font-size: 2.8em;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+            letter-spacing: 2px;
+            font-weight: 700;
+        }
+        
+        .main-subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            margin-bottom: 50px;
+            font-size: 1.2em;
+            letter-spacing: 1px;
+        }
+        
+        /* Tab Navigation */
+        .tab-nav {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+        
+        .tab-btn {
+            padding: 15px 40px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-muted);
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .tab-btn:hover {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border-color: var(--accent);
+        }
+        
+        .tab-btn.active {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border-color: var(--accent);
+            box-shadow: 0 4px 20px var(--shadow);
+            font-weight: 600;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Section Styles */
+        .section {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 35px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 25px var(--shadow);
+            border: 1px solid var(--border-light);
+            transition: all 0.3s ease;
+        }
+        
+        .section-title {
+            font-size: 1.6em;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--border-color);
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+        }
+        
+        .section-title .icon {
+            font-size: 1.2em;
+        }
+        
+        /* Architecture Diagram */
+        .architecture {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .arch-row {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .arch-box {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 22px;
+            min-width: 280px;
+            transition: all 0.3s ease;
+        }
+        
+        .arch-box:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px var(--shadow-hover);
+        }
+        
+        .arch-box.input {
+            border-left: 5px solid #999;
+        }
+        
+        .arch-box.branch {
+            border-left: 5px solid #666;
+        }
+        
+        .arch-box.fusion {
+            border-left: 5px solid #444;
+        }
+        
+        .arch-box.output {
+            border-left: 5px solid #222;
+        }
+        
+        [data-theme="dark"] .arch-box.input {
+            border-left-color: #666;
+        }
+        
+        [data-theme="dark"] .arch-box.branch {
+            border-left-color: #888;
+        }
+        
+        [data-theme="dark"] .arch-box.fusion {
+            border-left-color: #aaa;
+        }
+        
+        [data-theme="dark"] .arch-box.output {
+            border-left-color: #fff;
+        }
+        
+        .arch-box-title {
+            font-weight: 700;
+            font-size: 1.15em;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .arch-box-subtitle {
+            font-size: 0.9em;
+            color: var(--text-muted);
+            margin-bottom: 15px;
+        }
+        
+        .arch-box-content {
+            font-size: 0.95em;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+        
+        .arch-box-content code {
+            background: var(--bg-code);
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            color: var(--text-primary);
+            font-size: 0.9em;
+        }
+        
+        .dim-badge {
+            display: inline-block;
+            background: var(--accent);
+            color: var(--bg-primary);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-top: 12px;
+            font-weight: 600;
+        }
+        
+        /* Arrow */
+        .arrow-down {
+            text-align: center;
+            font-size: 2.2em;
+            color: var(--text-muted);
+            margin: 15px 0;
+        }
+        
+        /* Variables Table */
+        .var-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+            gap: 25px;
+        }
+        
+        .var-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 28px;
+        }
+        
+        .var-card.explanatory {
+            border-top: 5px solid #777;
+        }
+        
+        .var-card.response {
+            border-top: 5px solid #333;
+        }
+        
+        [data-theme="dark"] .var-card.explanatory {
+            border-top-color: #888;
+        }
+        
+        [data-theme="dark"] .var-card.response {
+            border-top-color: #fff;
+        }
+        
+        .var-card-title {
+            font-size: 1.35em;
+            margin-bottom: 22px;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        
+        .var-item {
+            background: var(--bg-card);
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 14px;
+            border-left: 4px solid var(--border-color);
+        }
+        
+        .var-item-name {
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+            font-size: 1.05em;
+        }
+        
+        .var-item-desc {
+            font-size: 0.95em;
+            color: var(--text-secondary);
+        }
+        
+        .var-item-details {
+            margin-top: 12px;
+            font-size: 0.9em;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+        
+        .var-item-details ul {
+            margin-left: 20px;
+            margin-top: 8px;
+        }
+        
+        .var-item-details li {
+            margin: 4px 0;
+        }
+        
+        /* Ablation Grid */
+        .ablation-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 22px;
+        }
+        
+        .ablation-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 22px;
+        }
+        
+        .ablation-card-title {
+            font-size: 1.15em;
+            color: var(--text-primary);
+            margin-bottom: 18px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--border-color);
+            font-weight: 700;
+        }
+        
+        .ablation-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 14px;
+            margin: 8px 0;
+            background: var(--bg-card);
+            border-radius: 8px;
+            font-size: 0.95em;
+            color: var(--text-secondary);
+        }
+        
+        .ablation-item .bullet {
+            width: 10px;
+            height: 10px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            margin-right: 14px;
+            flex-shrink: 0;
+        }
+        
+        /* Code Structure */
+        .code-structure {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 22px;
+        }
+        
+        .code-module {
+            background: var(--bg-code);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 22px;
+        }
+        
+        .code-module-title {
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-light);
+            font-size: 1.05em;
+        }
+        
+        .code-module-item {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.92em;
+            color: var(--text-secondary);
+            padding: 6px 0;
+        }
+        
+        /* TVI Flow */
+        .tvi-flow {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .tvi-step {
+            flex: 1;
+            min-width: 200px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+        }
+        
+        .tvi-step-num {
+            font-size: 2.2em;
+            font-weight: 800;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+        
+        .tvi-step-title {
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+            font-size: 1.05em;
+        }
+        
+        .tvi-step-desc {
+            font-size: 0.9em;
+            color: var(--text-muted);
+        }
+        
+        .tvi-arrow {
+            font-size: 1.8em;
+            color: var(--text-muted);
+        }
+        
+        /* Experiment Summary */
+        .exp-summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 22px;
+            text-align: center;
+        }
+        
+        .exp-stat {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 30px;
+            border: 2px solid var(--border-color);
+        }
+        
+        .exp-stat-value {
+            font-size: 2.8em;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+        
+        .exp-stat-label {
+            font-size: 0.95em;
+            color: var(--text-muted);
+            margin-top: 8px;
+            font-weight: 500;
+        }
+        
+        /* Config Table */
+        .config-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .config-table tr {
+            border-bottom: 1px solid var(--border-light);
+        }
+        
+        .config-table tr:first-child {
+            border-bottom: 2px solid var(--border-color);
+        }
+        
+        .config-table td {
+            padding: 14px;
+            color: var(--text-secondary);
+        }
+        
+        .config-table tr:first-child td {
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        
+        .config-table td:last-child {
+            color: var(--text-muted);
+        }
+        
+        /* File Tree */
+        .file-tree {
+            background: var(--bg-code);
+            border-radius: 12px;
+            padding: 25px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.95em;
+            line-height: 1.9;
+            color: var(--text-secondary);
+        }
+        
+        .file-tree .folder {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        
+        .file-tree .comment {
+            color: var(--text-muted);
+        }
+        
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 60px;
+            padding-top: 35px;
+            border-top: 2px solid var(--border-color);
+            color: var(--text-muted);
+            font-size: 0.95em;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .tab-btn {
+                padding: 12px 24px;
+                font-size: 1em;
+            }
+            
+            .arch-box {
+                min-width: 100%;
+            }
+            
+            .var-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .exp-summary {
+                grid-template-columns: 1fr;
+            }
+            
+            .tvi-flow {
+                flex-direction: column;
+            }
+            
+            .tvi-arrow {
+                transform: rotate(90deg);
+            }
+            
+            .theme-toggle {
+                top: 10px;
+                right: 10px;
+                padding: 8px 14px;
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        
+        <!-- Theme Toggle -->
+        <button class="theme-toggle" onclick="toggleTheme()">
+            <span class="icon" id="theme-icon">🌙</span>
+            <span id="theme-text">Dark Mode</span>
+        </button>
+        
+        <h1>MolTriNet Molecular Property Prediction</h1>
+        <p class="main-subtitle">Multi-Feature Fusion Neural Network for Small Molecules · Hepatotoxicity Prediction</p>
+        
+        <!-- Tab Navigation -->
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="showTab('exp1')">Experiment 1: MolTriNet Architecture</button>
+            <button class="tab-btn" onclick="showTab('exp2')">Experiment 2: Ablation Study</button>
+        </div>
+        
+        <!-- ==================== EXPERIMENT 1 ==================== -->
+        <div id="exp1" class="tab-content active">
+            
+            <!-- Overview -->
+            <div class="section">
+                <h2 class="section-title"><span class="icon">📋</span> Experiment Overview</h2>
+                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px; font-size: 1.05em;">
+                    MolTriNet is a <strong style="color:var(--text-primary)">multi-modal fusion</strong> deep learning model inspired by TriNet (Patterns, 2023).
+                    It represents small molecule compounds from three perspectives (syntactic, chemical, physical) to predict drug <strong style="color:var(--text-primary)">hepatotoxicity</strong>.
+                </p>
+                <div class="exp-summary">
+                    <div class="exp-stat">
+                        <div class="exp-stat-value">3</div>
+                        <div class="exp-stat-label">Feature Branches</div>
+                    </div>
+                    <div class="exp-stat">
+                        <div class="exp-stat-value">576</div>
+                        <div class="exp-stat-label">Fusion Dimension</div>
+                    </div>
+                    <div class="exp-stat">
+                        <div class="exp-stat-value">2</div>
+                        <div class="exp-stat-label">Classification Classes</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Variables -->
+            <div class="section">
+                <h2 class="section-title"><span class="icon">📊</span> Variable Description</h2>
+                <div class="var-grid">
+                    <!-- Explanatory Variables (X) -->
+                    <div class="var-card explanatory">
+                        <h3 class="var-card-title">Explanatory Variables (Features / X)</h3>
+                        
+                        <div class="var-item">
+                            <div class="var-item-name">1. SMILES Sequence</div>
+                            <div class="var-item-desc">String representation of molecular structure, representing the "syntactic" aspect</div>
+                            <div class="var-item-details">
+                                <strong>Dimension:</strong> [batch_size, 200]<br>
+                                <strong>Example:</strong> <code>"CC(=O)Oc1ccccc1C(=O)O"</code> (Aspirin)<br>
+                                <strong>Processing:</strong> Character-level tokenization, vocabulary includes atom symbols, ring numbers, brackets, bond symbols, etc.
+                            </div>
+                        </div>
+                        
+                        <div class="var-item">
+                            <div class="var-item-name">2. MACCS Fingerprint</div>
+                            <div class="var-item-desc">Binary encoding of 167 predefined molecular substructures, representing the "chemical" aspect</div>
+                            <div class="var-item-details">
+                                <strong>Dimension:</strong> [batch_size, 167]<br>
+                                <strong>Values:</strong> 0 or 1<br>
+                                <strong>Meaning:</strong> Each bit indicates presence of specific substructure (e.g., benzene ring, hydroxyl, carboxyl)
+                            </div>
+                        </div>
+                        
+                        <div class="var-item">
+                            <div class="var-item-name">3. Physicochemical Properties (9)</div>
+                            <div class="var-item-desc">Physical and chemical features of molecules, representing the "physical" aspect</div>
+                            <div class="var-item-details">
+                                <strong>Dimension:</strong> [batch_size, 9]<br>
+                                <strong>Includes:</strong>
+                                <ul>
+                                    <li>MOLECULAR_WEIGHT - Molecular weight</li>
+                                    <li>ALOGP - Lipophilicity (LogP prediction)</li>
+                                    <li>ROTATABLE_BONDS - Number of rotatable bonds</li>
+                                    <li>HBA - Hydrogen bond acceptors</li>
+                                    <li>HBD - Hydrogen bond donors</li>
+                                    <li>POLAR_SURFACE_AREA - Polar surface area</li>
+                                    <li>AROMATIC_RINGS - Number of aromatic rings</li>
+                                    <li>HEAVY_ATOMS - Number of heavy atoms</li>
+                                    <li>QED_WEIGHTED - Drug-likeness score</li>
+                                </ul>
+                                <strong>Preprocessing:</strong> RobustScaler normalization
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Response Variable (Y) -->
+                    <div class="var-card response">
+                        <h3 class="var-card-title">Response Variable (Target / Y)</h3>
+                        
+                        <div class="var-item">
+                            <div class="var-item-name">HEPATOTOXICITY_MODEL</div>
+                            <div class="var-item-desc">Drug-induced liver injury (DILI) risk prediction</div>
+                            <div class="var-item-details">
+                                <strong>Type:</strong> Binary classification<br><br>
+                                <strong>Values:</strong><br>
+                                <div style="margin: 12px 0; padding: 12px; background: var(--bg-code); border-radius: 8px;">
+                                    <span style="display: inline-block; width: 14px; height: 14px; background: #555; border-radius: 50%; margin-right: 10px; vertical-align: middle;"></span>
+                                    <strong>1 (True):</strong> Hepatotoxicity risk ⚠️
+                                </div>
+                                <div style="padding: 12px; background: var(--bg-code); border-radius: 8px;">
+                                    <span style="display: inline-block; width: 14px; height: 14px; background: #bbb; border-radius: 50%; margin-right: 10px; vertical-align: middle;"></span>
+                                    <strong>0 (False):</strong> No hepatotoxicity risk ✓
+                                </div>
+                                <br>
+                                <strong>Clinical Significance:</strong><br>
+                                Drug-induced liver injury (DILI) is a major cause of drug development failure and market withdrawal.
+                                Early hepatotoxicity prediction can significantly reduce drug development risks and protect patient safety.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Architecture -->
+            <div class="section">
+                <h2 class="section-title"><span class="icon">🧠</span> Network Architecture</h2>
+                
+                <div class="architecture">
+                    <!-- Input Layer -->
+                    <div style="text-align: center; color: var(--text-muted); margin-bottom: 10px; font-weight: 600; font-size: 1.05em;">Input Layer</div>
+                    <div class="arch-row">
+                        <div class="arch-box input">
+                            <div class="arch-box-title">SMILES Sequence</div>
+                            <div class="arch-box-subtitle">String representation of molecule</div>
+                            <div class="arch-box-content">
+                                Character-level encoding<br>
+                                <code>"CC(=O)Oc1ccc..."</code>
+                            </div>
+                            <div class="dim-badge">Dim: [batch, 200]</div>
+                        </div>
+                        <div class="arch-box input">
+                            <div class="arch-box-title">MACCS Fingerprint</div>
+                            <div class="arch-box-subtitle">Molecular substructure encoding</div>
+                            <div class="arch-box-content">
+                                167-bit binary vector<br>
+                                <code>[0,1,1,0,1,0,1,...]</code>
+                            </div>
+                            <div class="dim-badge">Dim: [batch, 167]</div>
+                        </div>
+                        <div class="arch-box input">
+                            <div class="arch-box-title">Physicochemical Properties</div>
+                            <div class="arch-box-subtitle">Physical-chemical features</div>
+                            <div class="arch-box-content">
+                                9 normalized numerical features<br>
+                                MW, ALogP, HBA, HBD...
+                            </div>
+                            <div class="dim-badge">Dim: [batch, 9]</div>
+                        </div>
+                    </div>
+                    
+                    <div class="arrow-down">↓</div>
+                    
+                    <!-- Branch Layer -->
+                    <div style="text-align: center; color: var(--text-muted); margin-bottom: 10px; font-weight: 600; font-size: 1.05em;">Feature Extraction Branches</div>
+                    <div class="arch-row">
+                        <div class="arch-box branch">
+                            <div class="arch-box-title">Branch 1: SMILES-BiLSTM</div>
+                            <div class="arch-box-content">
+                                <strong>Embedding:</strong> vocab → 64-dim<br>
+                                <strong>Bi-LSTM:</strong> 2 layers, hidden=128<br>
+                                <strong>Operation:</strong> Concat forward/backward<br>
+                                <strong>Output:</strong> BatchNorm → FC
+                            </div>
+                            <div class="dim-badge">Output: 256-dim</div>
+                        </div>
+                        <div class="arch-box branch">
+                            <div class="arch-box-title">Branch 2: MACCS-CNN-CAM</div>
+                            <div class="arch-box-content">
+                                <strong>Conv1:</strong> k=7, 1→32 channels<br>
+                                <strong>Conv2:</strong> k=5, 32→64 channels<br>
+                                <strong>CAM:</strong> Channel Attention<br>
+                                <strong>Pool:</strong> Avg + Max dual pooling
+                            </div>
+                            <div class="dim-badge">Output: 256-dim</div>
+                        </div>
+                        <div class="arch-box branch">
+                            <div class="arch-box-title">Branch 3: Physico-Transformer</div>
+                            <div class="arch-box-content">
+                                <strong>Projection:</strong> 1 → 32-dim/property<br>
+                                <strong>Encoding:</strong> Positional Encoding<br>
+                                <strong>Attention:</strong> Single-head self-attention<br>
+                                <strong>Pool:</strong> Mean Pooling
+                            </div>
+                            <div class="dim-badge">Output: 64-dim</div>
+                        </div>
+                    </div>
+                    
+                    <div class="arrow-down">↓</div>
+                    
+                    <!-- Fusion Layer -->
+                    <div style="text-align: center; color: var(--text-muted); margin-bottom: 10px; font-weight: 600; font-size: 1.05em;">Feature Fusion Layer</div>
+                    <div class="arch-row">
+                        <div class="arch-box fusion" style="max-width: 650px;">
+                            <div class="arch-box-title">Concatenation + Fusion</div>
+                            <div class="arch-box-content" style="text-align: center;">
+                                <span style="background:var(--bg-code); padding:6px 16px; border-radius:6px; margin:0 5px; font-weight:600;">256-dim</span>
+                                <span style="color:var(--text-muted); font-size:1.2em;">⊕</span>
+                                <span style="background:var(--bg-code); padding:6px 16px; border-radius:6px; margin:0 5px; font-weight:600;">256-dim</span>
+                                <span style="color:var(--text-muted); font-size:1.2em;">⊕</span>
+                                <span style="background:var(--bg-code); padding:6px 16px; border-radius:6px; margin:0 5px; font-weight:600;">64-dim</span>
+                                <span style="color:var(--text-muted); font-size:1.2em;">=</span>
+                                <span style="background:var(--accent); color:var(--bg-primary); padding:6px 16px; border-radius:6px; margin:0 5px; font-weight:700;">576-dim</span>
+                                <br><br>
+                                <span style="color: var(--text-muted);">Dropout(0.4) → FC(576→256) → BN → ReLU → Dropout → FC(256→2)</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="arrow-down">↓</div>
+                    
+                    <!-- Output Layer -->
+                    <div style="text-align: center; color: var(--text-muted); margin-bottom: 10px; font-weight: 600; font-size: 1.05em;">Output Layer</div>
+                    <div class="arch-row">
+                        <div class="arch-box output" style="max-width: 420px;">
+                            <div class="arch-box-title">Binary Classification</div>
+                            <div class="arch-box-content" style="text-align: center;">
+                                Softmax → [P(Non-toxic), P(Toxic)]<br><br>
+                                <strong>Loss Function:</strong> Label Smoothing CE (ε=0.1)
+                            </div>
+                            <div class="dim-badge">Output: 2-dim</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- TVI Training -->
+            <div class="section">
+                <h2 class="section-title"><span class="icon">🔄</span> TVI Training Strategy</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 28px; font-size: 1.02em;">
+                    TVI (Training-Validation Interaction) is a core training method from the TriNet paper that improves model generalization by dynamically exchanging samples between training and validation sets.
+                </p>
+                <div class="tvi-flow">
+                    <div class="tvi-step">
+                        <div class="tvi-step-num">01</div>
+                        <div class="tvi-step-title">Standard Training</div>
+                        <div class="tvi-step-desc">First 10 epochs with standard split</div>
+                    </div>
+                    <div class="tvi-arrow">→</div>
+                    <div class="tvi-step">
+                        <div class="tvi-step-num">02</div>
+                        <div class="tvi-step-title">Identify Hard Samples</div>
+                        <div class="tvi-step-desc">Validation samples misclassified >5 times</div>
+                    </div>
+                    <div class="tvi-arrow">→</div>
+                    <div class="tvi-step">
+                        <div class="tvi-step-num">03</div>
+                        <div class="tvi-step-title">Identify Easy Samples</div>
+                        <div class="tvi-step-desc">Training samples correct 10 consecutive times</div>
+                    </div>
+                    <div class="tvi-arrow">→</div>
+                    <div class="tvi-step">
+                        <div class="tvi-step-num">04</div>
+                        <div class="tvi-step-title">Sample Exchange</div>
+                        <div class="tvi-step-desc">Hard→Train, Easy→Val, retrain</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Code Structure -->
+            <div class="section">
+                <h2 class="section-title"><span class="icon">📁</span> Code Module Structure</h2>
+                <div class="code-structure">
+                    <div class="code-module">
+                        <div class="code-module-title">Configuration & Utils</div>
+                        <div class="code-module-item">• Config</div>
+                        <div class="code-module-item">• create_directories()</div>
+                        <div class="code-module-item">• format_time()</div>
+                    </div>
+                    <div class="code-module">
+                        <div class="code-module-title">Data Processing</div>
+                        <div class="code-module-item">• SMILESTokenizer</div>
+                        <div class="code-module-item">• FeatureExtractor</div>
+                        <div class="code-module-item">• MolTriNetDataset</div>
+                        <div class="code-module-item">• BaselineDataset</div>
+                    </div>
+                    <div class="code-module">
+                        <div class="code-module-title">Network Modules</div>
+                        <div class="code-module-item">• SMILESBiLSTM</div>
+                        <div class="code-module-item">• ChannelAttentionModule</div>
+                        <div class="code-module-item">• MACCSCNNwithCAM</div>
+                        <div class="code-module-item">• PositionalEncoding</div>
+                        <div class="code-module-item">• PhysicoTransformer</div>
+                        <div class="code-module-item">• MolTriNet (main model)</div>
+                    </div>
+                    <div class="code-module">
+                        <div class="code-module-title">Training & Evaluation</div>
+                        <div class="code-module-item">• LabelSmoothingCE</div>
+                        <div class="code-module-item">• TVITrainer</div>
+                        <div class="code-module-item">• Evaluator</div>
+                        <div class="code-module-item">• ExperimentRunner</div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+        
+        <!-- ==================== EXPERIMENT 2 ==================== -->
+        <div id="exp2" class="tab-content">
+            
+            <!-- Overview -->
+            <div class="section">
+                <h2 class="section-title"><span class="icon">🔬</span> Ablation Study Overview</h2>
+                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px; font-size: 1.05em;">
+                    This ablation study systematically explores the core question <strong style="color:var(--text-primary)">"Simple or Fusion?"</strong>,
+                    with <strong style="color:var(--text-primary)">25+ experiments</strong> comprehensively analyzing the impact of feature combinations, network architectures, and TVI parameters on model performance.
+                </p>
+                <div class="exp-summary">
+                    <div class="exp-stat">
+                        <div class="exp-stat-value">25+</div>
+                        <div class="exp-stat-label">Total Experiments</div>
+                    </div>
+                    <div class="exp-stat">
+                        <div class="exp-stat-value">4</div>
+                        <div class="exp-stat-label">Ablation Dimensions</div>
+                    </div>
+                    <div class="exp-stat">
+                        <div class="exp-stat-value">100%</div>
+                        <div class="exp-stat-label">Model Save Rate</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Variables (Same as Exp1) -->
+            <div class="section">
+                <h2 class="section-title"><span class="icon">📊</span> Variable Description (Same as Experiment 1)</h2>
+                <div class="var-grid">
+                    <div class="var-card explanatory">
+                        <h3 class="var-card-title">Explanatory Variables (X) - Three Features</h3>
+                        <div class="var-item">
+                            <div class="var-item-name">SMILES Sequence</div>
+                            <div class="var-item-desc">String representation of molecule, 200-dim encoding</div>
+                        </div>
+                        <div class="var-item">
+                            <div class="var-item-name">MACCS Fingerprint</div>
+                            <div class="var-item-desc">167-bit molecular substructure fingerprint</div>
+                        </div>
+                        <div class="var-item">
+                            <div class="var-item-name">Physicochemical Properties</div>
+                            <div class="var-item-desc">9 physical-chemical features (MW, ALogP, HBA, HBD...)</div>
+                        </div>
+                    </div>
+                    <div class="var-card response">
+                        <h3 class="var-card-title">Response Variable (Y)</h3>
+                        <div class="var-item">
+                            <div class="var-item-name">HEPATOTOXICITY_MODEL</div>
+                            <div class="var-item-desc">Hepatotoxicity binary classification prediction</div>
+                            <div class="var-item-details">
+                                1 = Hepatotoxicity risk | 0 = No hepatotoxicity risk
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Ablation Experiments -->
+            <div class="section">
+                <h2 class="section-title"><span class="icon">🧪</span> Ablation Experiment Design</h2>
+                
+                <div class="ablation-grid">
+                    <!-- Main Experiments -->
+                    <div class="ablation-card">
+                        <div class="ablation-card-title">Main Experiments (3)</div>
+                        <div class="ablation-item">
+                            <span class="bullet"></span>
+                            <span>All-MLP (Baseline model)</span>
+                        </div>
+                        <div class="ablation-item">
+                            <span class="bullet"></span>
+                            <span>MolTriNet (without TVI)</span>
+                        </div>
+                        <div class="ablation-item">
+                            <span class="bullet"></span>
+                            <span>MolTriNet-TVI (Full model)</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Feature Ablation -->
+                    <div class="ablation-card">
+                        <div class="ablation-card-title">Ablation 1: Feature Combinations (7)</div>
+                        <div class="ablation-item">
+                            <span class="bullet"></span>
+                            <span>Only-SMILES</span>
+                        </div>
+                        <div class="ablation-item">
+                            <span class="bullet"></span>
+                            <span>Only-MACCS</span>
+                        </div>
+                        <div class="ablation-item">
+                            <span class="bullet"></span>
+                            <span>Only-Physico</span>
+                        </div>
+                        <div class="ablation-item">
+                            <span class="bullet"></span>
+                            <span>SMILES + MACCS</span>
+                        </div>
+                        <div class="ablation-item">
+                            <span class="bullet"></span>
+                            <span>SMILES + Physico</span>
+                        </div>
+                        <div class="ablation-item">
+                            <span class="bullet"></span>
+                            <span>MACCS + Physico</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Architecture Ablation -->
+                    <div class="ablation-card">
+                        <div class="ablation-card-title">Ablation 2: Network Architecture (10)</div>
+                        <div style="color: var(--text-muted); font-size: 0.9em; margin-bottom: 10px; font-weight: 500;">SMILES Encoder:</div>
+                        <div class="ablation-item">
+                            <span class="bullet"></span>
+                            <span>BiLSTM vs LSTM vs GRU</span>
+                        </div>
+                        <div style="color: var(--text-muted); font-size: 0.9em; margin: 12px 0 10px; font-weight: 500;">CNN Kernel Size:</div>
+                        <div class="ablation-item">
+                            <span class="bullet"></span>
+                            <span>k=3 vs k=5 vs k=7 vs k=9</span>
+                        </div>
+                        <div style="color: var(--text-muted); font-size: 0.9em; margin: 12px 0 10px; font-weight: 500;">Transformer Heads:</div>
+                        <div class="ablation-item">
+                            <span class="bullet"></span>
+                            <span>1 head vs 2 heads vs 4 heads</span>
+                        </div>
+                    </div>
+                    
+                    <!-- TVI Ablation -->
+                    <div class="ablation-card">
+                        <div class="ablation-card-title">Ablation 3: TVI Parameters (9)</div>
+                        <div style="color: var(--text-muted); font-size: 0.9em; margin-bottom: 10px; font-weight: 500;">Start Epoch:</div>
+                        <div class="ablation-item">
+                            <span class="bullet"></span>
+                            <span>5 vs 10 vs 15 vs 20</span>
+                        </div>
+                        <div style="color: var(--text-muted); font-size: 0.9em; margin: 12px 0 10px; font-weight: 500;">Iterations:</div>
+                        <div class="ablation-item">
+                            <span class="bullet"></span>
+                            <span>1 vs 2 vs 3</span>
+                        </div>
+                        <div style="color: var(--text-muted); font-size: 0.9em; margin: 12px 0 10px; font-weight: 500;">Exchange Ratio:</div>
+                        <div class="ablation-item">
+                            <span class="bullet"></span>
+                            <span>0.3 vs 0.5 vs 0.7</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Architecture Comparison -->
+            <div class="section">
+                <h2 class="section-title"><span class="icon">⚙️</span> Flexible Fusion Model Architecture</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 22px; font-size: 1.02em;">
+                    Experiment 2 uses <code>FlexibleFusionModel</code>, supporting dynamic configuration of feature combinations and network structure parameters.
+                </p>
+                
+                <div class="architecture">
+                    <div class="arch-row">
+                        <div class="arch-box" style="flex: 1; max-width: 100%;">
+                            <div class="arch-box-title">FlexibleFusionModel Configuration</div>
+                            <div class="arch-box-content">
+                                <table class="config-table">
+                                    <tr>
+                                        <td>Parameter</td>
+                                        <td>Options</td>
+                                        <td>Description</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>feature_config</code></td>
+                                        <td>{smiles, maccs, physico}</td>
+                                        <td>Select which feature branches to enable</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>smiles_rnn_type</code></td>
+                                        <td>bilstm / lstm / gru</td>
+                                        <td>SMILES encoder type</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>maccs_kernel</code></td>
+                                        <td>3, 5, 7, 9</td>
+                                        <td>CNN kernel size</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>transformer_heads</code></td>
+                                        <td>1, 2, 4</td>
+                                        <td>Number of attention heads</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Code Structure -->
+            <div class="section">
+                <h2 class="section-title"><span class="icon">📁</span> Code Module Structure</h2>
+                <div class="code-structure">
+                    <div class="code-module">
+                        <div class="code-module-title">Data Processing</div>
+                        <div class="code-module-item">• SMILESTokenizer</div>
+                        <div class="code-module-item">• FeatureExtractor</div>
+                        <div class="code-module-item">• FlexibleDataset</div>
+                    </div>
+                    <div class="code-module">
+                        <div class="code-module-title">Network Modules</div>
+                        <div class="code-module-item">• SMILESEncoder (multi-RNN support)</div>
+                        <div class="code-module-item">• MACCSEncoder (variable kernel)</div>
+                        <div class="code-module-item">• PhysicoEncoder (variable heads)</div>
+                        <div class="code-module-item">• FlexibleFusionModel</div>
+                        <div class="code-module-item">• SimpleMLPModel</div>
+                    </div>
+                    <div class="code-module">
+                        <div class="code-module-title">Training Framework</div>
+                        <div class="code-module-item">• UnifiedTrainer</div>
+                        <div class="code-module-item">• Evaluator</div>
+                        <div class="code-module-item">• ModelSaver</div>
+                    </div>
+                    <div class="code-module">
+                        <div class="code-module-title">Experiment Management</div>
+                        <div class="code-module-item">• AblationExperimentRunner</div>
+                        <div class="code-module-item">  ├── run_main_experiments()</div>
+                        <div class="code-module-item">  ├── run_ablation_features()</div>
+                        <div class="code-module-item">  ├── run_ablation_architecture()</div>
+                        <div class="code-module-item">  ├── run_ablation_tvi()</div>
+                        <div class="code-module-item">  └── generate_all_figures()</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Output Files -->
+            <div class="section">
+                <h2 class="section-title"><span class="icon">💾</span> Output File Structure</h2>
+                <div class="file-tree">
+                    <span class="folder">output_ablation/</span><br>
+                    <span style="margin-left: 20px;">├── <span class="folder">figures/</span></span><br>
+                    <span style="margin-left: 40px;">├── main/ <span class="comment">← Main experiment figures</span></span><br>
+                    <span style="margin-left: 40px;">├── ablation_features/ <span class="comment">← Feature ablation figures</span></span><br>
+                    <span style="margin-left: 40px;">├── ablation_architecture/ <span class="comment">← Architecture ablation figures</span></span><br>
+                    <span style="margin-left: 40px;">└── ablation_tvi/ <span class="comment">← TVI ablation figures</span></span><br>
+                    <span style="margin-left: 20px;">└── <span class="folder">data/</span></span><br>
+                    <span style="margin-left: 40px;">├── models/ <span class="comment">← All model weights (.pth)</span></span><br>
+                    <span style="margin-left: 60px;">├── *_model.pth</span><br>
+                    <span style="margin-left: 60px;">├── *_history.pkl</span><br>
+                    <span style="margin-left: 60px;">└── *_metrics.pkl</span><br>
+                    <span style="margin-left: 40px;">└── results/ <span class="comment">← Summary results</span></span><br>
+                    <span style="margin-left: 60px;">└── complete_results.csv</span>
+                </div>
+            </div>
+            
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <p style="font-weight: 500;">MolTriNet · Multi-Feature Fusion Network for Small Molecules Based on TriNet</p>
+            <p style="margin-top: 8px;">Reference: TriNet (Patterns, 2023) - Zhou et al.</p>
+        </div>
+    </div>
+    
+    <script>
+        // Check system preference and set initial theme
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            document.getElementById('theme-icon').textContent = '☀️';
+            document.getElementById('theme-text').textContent = 'Light Mode';
+        }
+        
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            const text = document.getElementById('theme-text');
+            
+            if (html.getAttribute('data-theme') === 'dark') {
+                html.removeAttribute('data-theme');
+                icon.textContent = '🌙';
+                text.textContent = 'Dark Mode';
+            } else {
+                html.setAttribute('data-theme', 'dark');
+                icon.textContent = '☀️';
+                text.textContent = 'Light Mode';
+            }
+        }
+    </script>
+</body>
+</html>
