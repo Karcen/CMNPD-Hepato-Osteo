@@ -1,4 +1,4 @@
-# Data and Codes for Thesis
+# CMNPD Hepato–Osteo: Molecular Prediction and Zebrafish Assay Analysis
 
 This repository contains the code, data, and results for the computational experiments section of the graduation thesis. It includes two main analysis modules: SHAP explainability analysis for molecular property prediction and in vitro zebrafish assay analysis.
 
